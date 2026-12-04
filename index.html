@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Scratch">
-<title>Scratch Reveal</title>
+<meta name="apple-mobile-web-app-title" content="Scratchaholic">
+<title>Scratchaholic</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#050506">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -44,7 +44,24 @@ h1{font:700 clamp(30px,6vw,44px)/1.05 Sora,sans-serif;letter-spacing:-.02em;marg
 .back{background:none;border:0;color:var(--dim);padding:10px 0;margin-top:6px}
 .bar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .brand{font:700 18px Sora,sans-serif;letter-spacing:-.01em;margin-right:auto;white-space:nowrap}
-.brand span{color:var(--dim);font:500 13px Inter,sans-serif;margin-left:8px;letter-spacing:0}
+.xp{display:flex;align-items:center;gap:7px;font:500 12px Inter,sans-serif;color:var(--dim);letter-spacing:0;margin-top:3px}
+.xp b{color:var(--gold);font-weight:600}
+.xpbar{width:64px;height:5px;border-radius:5px;background:#222226;overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d6a85b,#f4d9a4);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.xp.bump b{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.35)}}
+@media(max-width:420px){.ib.lbl span{display:none}}
+.float{position:fixed;z-index:8;pointer-events:none;font:700 17px Sora,sans-serif;color:#ffe6b5;text-shadow:0 2px 10px #000;white-space:nowrap;transform:translate(-50%,-50%);animation:rise 1.1s ease-out forwards}
+.float.big{font-size:22px;color:#fff}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
+.star{position:absolute;width:15%;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 0 8px #ffd77a)}
+.star.got{animation:starpop .7s ease-out forwards}
+@keyframes starpop{40%{transform:translate(-50%,-50%) scale(1.6) rotate(30deg)}100%{transform:translate(-50%,-50%) scale(0) rotate(90deg);opacity:0}}
+.lvlup{position:fixed;inset:0;z-index:7;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle,#e8c27a33,transparent 60%);animation:fadeout 2.2s ease-out forwards}
+.lvlup div{text-align:center;font:700 clamp(44px,13vw,72px)/1 Sora,sans-serif;letter-spacing:-.02em;background:linear-gradient(180deg,#fff3d6,#d6a85b);-webkit-background-clip:text;background-clip:text;color:transparent;animation:slam .6s cubic-bezier(.2,1.6,.4,1)}
+.lvlup small{display:block;font:600 16px Inter,sans-serif;color:#f4d9a4;margin-top:10px;-webkit-text-fill-color:#f4d9a4}
+@keyframes slam{0%{transform:scale(2.4);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes fadeout{70%{opacity:1}100%{opacity:0}}
 .ib{height:40px;min-width:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--chip);font-size:14px;display:inline-flex;align-items:center;gap:6px}
 .ib svg{width:18px;height:18px}
 .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
@@ -63,6 +80,7 @@ h1{font:700 clamp(30px,6vw,44px)/1.05 Sora,sans-serif;letter-spacing:-.02em;marg
 .ctop svg{width:20px;height:20px;color:#ffffffb3}
 .win{position:relative;aspect-ratio:4/5;border-radius:12px;overflow:hidden;background:#0a0a0c;box-shadow:inset 0 0 0 1px #00000099}
 .win img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#starbox{position:absolute;inset:0;pointer-events:none}
 .win img.pop{animation:pop .9s cubic-bezier(.2,.8,.2,1)}
 @keyframes pop{0%{transform:scale(1.06)}100%{transform:scale(1)}}
 .shine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,#ffffff55 50%,transparent 65%);transform:translateX(-120%)}
@@ -102,8 +120,8 @@ h1{font:700 clamp(30px,6vw,44px)/1.05 Sora,sans-serif;letter-spacing:-.02em;marg
 <section class="screen" id="onboard" hidden>
   <div class="ob">
     <div class="step" id="s1">
-      <h1>Scratch something beautiful</h1>
-      <p class="lead">Each card hides a picture chosen for you. Tell us a little so we pick well.</p>
+      <h1>Scratchaholic</h1>
+      <p class="lead"><b style="color:var(--gold);font-weight:600">Just one more.</b> Each card hides a picture chosen for you. Tell us a little so we pick well.</p>
       <div class="opts" id="genders"></div>
     </div>
     <div class="step" id="s2" hidden>
@@ -118,15 +136,15 @@ h1{font:700 clamp(30px,6vw,44px)/1.05 Sora,sans-serif;letter-spacing:-.02em;marg
 
 <section class="screen" id="play" hidden>
   <div class="bar">
-    <div class="brand">Scratch<span id="count"></span></div>
+    <div class="brand"><div>Scratchaholic</div><div class="xp"><b id="lvl">Lv 1</b><span class="xpbar"><i id="xpfill"></i></span><span id="count"></span></div></div>
     <button class="ib" id="snd" aria-label="Sound on"></button>
-    <button class="ib" id="lib" aria-label="Your pictures"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Pictures</button>
+    <button class="ib lbl" id="lib" aria-label="Your pictures"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Pictures</span></button>
     <button class="ib" id="prefs" aria-label="Preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </div>
   <div class="stage">
     <div class="card" id="card">
       <div class="halo"></div><div class="ctop"><span class="tier" id="tier">Reveal?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M6 8h12M4 13h16M7 18h10"/></svg></div>
-      <div class="win"><img id="pic" alt=""><div class="shine"></div><canvas id="scratch" aria-label="Scratch area"></canvas></div>
+      <div class="win"><img id="pic" alt=""><div id="starbox"></div><div class="shine"></div><canvas id="scratch" aria-label="Scratch area"></canvas></div>
     </div>
     <div class="under" id="under"></div>
   </div>
@@ -157,6 +175,7 @@ const GENDERS=[['women','Woman','Pictures picked for women'],['men','Man','Pictu
 let profile=store.get('profile',null);
 let library=[]; // {url,audience,category,name}
 let source='samples';
+let xp=store.get('xp',0), lvl=store.get('lvl',1), combo=0, lastReveal=0, firstTouch=0, star=null, forceGold=false;
 let daily=store.get('daily',{day:'',thumbs:[],claimed:false}), forceHolo=store.get('forceHolo',false), justLanded=-1;
 let seen=new Set(), tier=null, sinceRare=store.get('since',0), stats=store.get('stats',{gold:0,holo:0}), streak=store.get('streak',{day:'',n:0}), current=null, revealed=false, total=store.get('count',0), muted=store.get('muted',false);
 
@@ -253,7 +272,7 @@ function pip(i){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillato
 const TIERS={silver:{k:'silver',name:'Silver card',stops:['#8e9197','#d7d9de','#a4a7ad','#eeeff1','#9da0a6','#c9cbd0'],flake:()=>`hsl(220,6%,${55+Math.random()*35}%)`},
  gold:{k:'gold',name:'Gold card',stops:['#7d5a22','#e9c77e','#a77d34','#fbe3a6','#9a7230','#d9b468'],flake:()=>`hsl(${38+Math.random()*10},80%,${55+Math.random()*30}%)`},
  holo:{k:'holo',name:'Holo card',stops:['#9aa0ad','#e3e6ee','#b0b5c2','#f4f5f9','#a7acb8','#d6d9e2'],flake:()=>`hsl(${Math.random()*360},90%,75%)`}};
-function rollTier(){if(forceHolo){forceHolo=false;store.set('forceHolo',false);return TIERS.holo}const r=Math.random();let t=r<.05?'holo':r<.23?'gold':'silver';if(t==='silver'&&sinceRare>=5)t='gold';sinceRare=t==='silver'?sinceRare+1:0;store.set('since',sinceRare);return TIERS[t]}
+function rollTier(){if(forceGold&&!forceHolo){forceGold=false;sinceRare=0;store.set('since',0);return TIERS.gold}if(forceHolo){forceHolo=false;store.set('forceHolo',false);return TIERS.holo}const r=Math.random();let t=r<.05?'holo':r<.23?'gold':'silver';if(t==='silver'&&sinceRare>=5)t='gold';sinceRare=t==='silver'?sinceRare+1:0;store.set('since',sinceRare);return TIERS[t]}
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 
 /* ---------- falling foil flakes ---------- */
@@ -282,9 +301,11 @@ function stamp(x,y){
   let fresh=0;
   cx.globalCompositeOperation='destination-out';cx.drawImage(brushes[(Math.random()*4)|0],x-R,y-R,R*2,R*2);
   const cw=W/cols,ch=H/rows,rr=R*.8;for(let j=Math.max(0,((y-rr)/ch)|0);j<=Math.min(rows-1,((y+rr)/ch)|0);j++)for(let i=Math.max(0,((x-rr)/cw)|0);i<=Math.min(cols-1,((x+rr)/cw)|0);i++){const dx=(i+.5)*cw-x,dy=(j+.5)*ch-y;if(dx*dx+dy*dy<rr*rr&&!grid[j*cols+i]){grid[j*cols+i]=1;cleared++;fresh++}}
+  if(star&&!star.got&&Math.hypot(star.x*W-x,star.y*H-y)<R*.9)findStar();
   return fresh;
 }
 function strokeTo(x,y,t,ex,ey){
+  if(!firstTouch)firstTouch=performance.now();
   if(!last){stamp(x,y);last={x,y,t};return}
   const dx=x-last.x,dy=y-last.y,dist=Math.hypot(dx,dy),step=R*.3,n=Math.max(1,Math.ceil(dist/step));
   let fresh=0;for(let k=1;k<=n;k++)fresh+=stamp(last.x+dx*k/n,last.y+dy*k/n);const f=cleared/grid.length;
@@ -317,21 +338,44 @@ function reveal(){
   cv.classList.add('gone');$('card').classList.add('won');$('pic').classList.remove('pop');void $('pic').offsetWidth;$('pic').classList.add('pop');
   chime();if(tier.k!=='silver')setTimeout(chime,260);buzz(tier.k==='silver'?[18,50,28]:[25,40,25,40,60]);total++;store.set('count',total);
   const b=$('card').getBoundingClientRect();for(let i=0;i<(tier.k==='silver'?90:200);i++){const a=Math.random()*7,sp=2+Math.random()*(tier.k==='silver'?6:9);flake(b.left+b.width/2,b.top+b.height/2,Math.cos(a)*sp,Math.sin(a)*sp-4,tier.k==='holo'?TIERS.holo.flake:true)}
+  const now=performance.now(),secs=(now-firstTouch)/1000;combo=lastReveal&&now-lastReveal<20000?combo+1:1;lastReveal=now;
+  const base={silver:10,gold:30,holo:80}[tier.k],fast=secs<2.5,mult=Math.min(combo,3);let gain=(base+(fast?20:0))*mult;
+  const cr=$('card').getBoundingClientRect();
+  if(fast)setTimeout(()=>floatText('Lightning reveal! +20',cr.left+cr.width/2,cr.top+cr.height*.3,true),150);
+  if(mult>1)setTimeout(()=>floatText(`Combo x${mult}`,cr.left+cr.width/2,cr.top+cr.height*.42,true),fast?520:150);
+  setTimeout(()=>floatText(`+${gain} XP`,cr.left+cr.width/2,cr.top+cr.height*.55),fast||mult>1?850:200);
+  addXP(gain,900);
   renderUnder();
 }
+function floatText(t,x,y,big){const d=document.createElement('div');d.className='float'+(big?' big':'');d.textContent=t;d.style.left=x+'px';d.style.top=y+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),1200)}
+const need=l=>Math.round(80*Math.pow(l,1.5));
+function renderXP(){$('lvl').textContent='Lv '+lvl;$('xpfill').style.width=Math.min(100,xp/need(lvl)*100)+'%'}
+function addXP(g,delay){setTimeout(()=>{xp+=g;let up=false;while(xp>=need(lvl)){xp-=need(lvl);lvl++;up=true}store.set('xp',xp);store.set('lvl',lvl);renderXP();const e=document.querySelector('.xp');e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');if(up)levelUp()},delay||0)}
+function levelUp(){
+  forceGold=true;const o=document.createElement('div');o.className='lvlup';o.innerHTML='<div></div>';o.firstChild.textContent='Level '+lvl;const sm=document.createElement('small');sm.textContent='Reward: your next card is gold';o.firstChild.appendChild(sm);document.body.appendChild(o);setTimeout(()=>o.remove(),2300);
+  if(ac&&!muted){const t=ac.currentTime;[523,659,784,1047,1319,1568,2093].forEach((f,i)=>{const os=ac.createOscillator(),g=ac.createGain();os.type='triangle';os.frequency.value=f;g.gain.setValueAtTime(0,t+i*.06);g.gain.linearRampToValueAtTime(.1,t+i*.06+.01);g.gain.exponentialRampToValueAtTime(.0001,t+i*.06+.9);os.connect(g).connect(ac.destination);os.start(t+i*.06);os.stop(t+i*.06+1)})}
+  buzz([40,60,40,60,120]);for(let i=0;i<160;i++){const a=Math.random()*7,sp=3+Math.random()*10;flake(innerWidth/2,innerHeight/2,Math.cos(a)*sp,Math.sin(a)*sp-5,true)}
+  renderUnder();
+}
+const STAR_SVG='<svg viewBox="0 0 24 24"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#e8b04a"/></linearGradient></defs><path fill="url(#sg)" stroke="#8a5a14" stroke-width=".6" d="M12 1.8l3 6.4 7 .8-5.2 4.8 1.4 6.9L12 17.3l-6.2 3.4 1.4-6.9L2 9l7-.8z"/></svg>';
+function placeStar(){$('starbox').innerHTML='';star=null;if(Math.random()<.3){star={x:.2+Math.random()*.6,y:.2+Math.random()*.6,got:false};const d=document.createElement('div');d.className='star';d.innerHTML=STAR_SVG;d.style.left=star.x*100+'%';d.style.top=star.y*100+'%';$('starbox').appendChild(d)}}
+function findStar(){star.got=true;const el=$('starbox').firstChild;if(el)el.classList.add('got');const b=cv.getBoundingClientRect(),x=b.left+star.x*b.width,y=b.top+star.y*b.height;
+  floatText('Lucky star! +50 XP',x,y-20,true);for(let i=0;i<50;i++){const a=Math.random()*7,sp=2+Math.random()*6;flake(x,y,Math.cos(a)*sp,Math.sin(a)*sp-3,true)}
+  if(ac&&!muted){const t=ac.currentTime;[1568,2093,2637].forEach((f,i)=>{const os=ac.createOscillator(),g=ac.createGain();os.frequency.value=f;g.gain.setValueAtTime(.09,t+i*.05);g.gain.exponentialRampToValueAtTime(.0001,t+i*.05+.5);os.connect(g).connect(ac.destination);os.start(t+i*.05);os.stop(t+i*.05+.6)})}
+  buzz([15,30,15]);addXP(50)}
 function renderUnder(){
   const u=$('under');$('count').textContent=[total?`${total} revealed`:'',streak.n>1?`${streak.n}-day streak`:''].filter(Boolean).join(' · ');
   if(!revealed){u.innerHTML='<div class="hint"><b style="font-weight:500">Scratch to reveal</b> <span class="meter"><i></i></span></div><div class="pity"></div>';if(tier.k==='silver')u.querySelector('.pity').textContent=`Gold or better guaranteed within ${6-sinceRare} cards`;return}
   const n=daily.thumbs.length,done=daily.claimed;
   const slots=daily.thumbs.map((t,i)=>`<div class="slot on${i===justLanded?' new':''}" style="background-image:url('${/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(t)?t:''}')"></div>`).join('')+'<div class="slot"></div>'.repeat(4-n)+`<div class="slot prize${done?' won':''}"></div>`;
-  const msg=done?(forceHolo?'<b>Daily set complete.</b> Your next card is holo.':'<b>Daily set complete.</b> A new set starts tomorrow.'):`<b>${5-n} more today</b> to unlock a holo card`;
+  const msg=forceGold&&!forceHolo?'<b>Level up reward:</b> your next card is gold':done?(forceHolo?'<b>Daily set complete.</b> Your next card is holo.':'<b>Daily set complete.</b> A new set starts tomorrow.'):`<b>${5-n} more today</b> to unlock a holo card`;
   u.innerHTML=(tier.k!=='silver'?`<div class="badge ${tier.k}">${tier.k==='gold'?'Gold':'Holo'} find · ${stats[tier.k]} collected</div>`:'')+`<div class="set" aria-label="Today's set">${slots}</div><div class="goal">${msg}</div><button class="next" id="next">Next card</button>`;
   $('next').onclick=deal;
 }
 function newCard(){
   revealed=false;tier=rollTier();const card=$('card');
   cv.classList.add('reset');cv.classList.remove('gone');paintFoil();lastW=W;void cv.offsetWidth;cv.classList.remove('reset');
-  card.classList.remove('won','gold','holo');if(tier.k!=='silver')card.classList.add(tier.k);card.style.setProperty('--p',0);$('tier').textContent=tier.name;
+  card.classList.remove('won','gold','holo');if(tier.k!=='silver')card.classList.add(tier.k);card.style.setProperty('--p',0);$('tier').textContent=tier.name;firstTouch=0;placeStar();
   current=nextPicture();$('pic').src=current.url;renderUnder()}
 function deal(){
   const card=$('card');const out=card.animate([{transform:'none',opacity:1},{transform:'translateX(-60px) rotate(-4deg)',opacity:0}],{duration:260,easing:'ease-in'});
@@ -372,7 +416,8 @@ $('prefs').onclick=showOnboard;
 function sndIcon(){$('snd').innerHTML=muted?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l4 6M21 9l-4 6"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h4l5-4v14l-5-4H4zM17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/></svg>';$('snd').setAttribute('aria-label',muted?'Sound off':'Sound on')}
 $('snd').onclick=()=>{muted=!muted;store.set('muted',muted);if(muted)quiet();sndIcon()};
 
-let lastW=0;addEventListener('resize',()=>{sizeFx();const w=cv.getBoundingClientRect().width;if(!$('play').hidden&&!revealed&&!down&&Math.abs(w-lastW)>40){lastW=w;paintFoil()}});
+let lastW=0;renderXP();
+addEventListener('resize',()=>{sizeFx();const w=cv.getBoundingClientRect().width;if(!$('play').hidden&&!revealed&&!down&&Math.abs(w-lastW)>40){lastW=w;paintFoil()}});
 sizeFx();sndIcon();
 loadLibrary().then(()=>{if(profile&&profile.cats&&profile.cats.length)showPlay();else showOnboard()});
 }
