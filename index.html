@@ -31,6 +31,16 @@ h1{font:700 clamp(30px,6vw,44px)/1.05 Sora,sans-serif;letter-spacing:-.02em;marg
 .lead{color:var(--dim);margin:0 0 28px;max-width:34em}
 .ob{max-width:460px;width:100%;margin:auto}
 .step[hidden]{display:none}
+.wel{text-align:center;display:flex;flex-direction:column;align-items:center}
+.wel .lead{margin-bottom:40px}
+.scratchbtn{width:132px;height:132px;border-radius:50%;border:1px solid #3a3a40;background:radial-gradient(circle at 35% 30%,#2c2c31,#111113 70%);display:grid;place-items:center;box-shadow:0 0 0 8px #e8c27a14,0 0 60px -10px #e8c27a66;animation:breathe 2.4s ease-in-out infinite}
+.scratchbtn svg{width:76px;height:76px}
+.scratchbtn:active{transform:scale(.94)}
+@keyframes breathe{50%{box-shadow:0 0 0 14px #e8c27a10,0 0 80px -6px #e8c27a88}}
+.tap{color:var(--dim);margin-top:18px;font-size:15px}
+.allseen{text-align:center;padding:30px 10px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.allseen h2{font:700 26px/1.1 Sora,sans-serif;margin:0}
+.allseen p{color:var(--dim);margin:0;max-width:22em}
 .opts{display:grid;gap:10px}
 .opt{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:var(--chip);text-align:left;font-size:17px;transition:border-color .15s,background .15s}
 .opt:hover{border-color:#3a3a40}
@@ -117,6 +127,15 @@ h1{font:700 clamp(30px,6vw,44px)/1.05 Sora,sans-serif;letter-spacing:-.02em;marg
 
 <canvas id="fx"></canvas>
 
+<section class="screen" id="welcome" hidden>
+  <div class="ob wel">
+    <h1>Scratchaholic</h1>
+    <p class="lead"><b style="color:var(--gold);font-weight:600">Just one more.</b> Every card hides a picture.</p>
+    <button class="scratchbtn" id="go" aria-label="Start scratching"><svg viewBox="0 0 64 64" fill="none" stroke-linecap="round"><rect x="10" y="14" width="44" height="36" rx="7" fill="url(#wf)" stroke="#ffffff40"/><path d="M18 40 L28 26 M24 42 L36 24 M31 43 L44 25 M39 41 L47 31" stroke="#141416" stroke-width="3.2"/><defs><linearGradient id="wf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8e9197"/><stop offset=".45" stop-color="#eeeff1"/><stop offset="1" stop-color="#a4a7ad"/></linearGradient></defs></svg></button>
+    <p class="tap">Tap to start scratching</p>
+  </div>
+</section>
+
 <section class="screen" id="onboard" hidden>
   <div class="ob">
     <div class="step" id="s1">
@@ -139,9 +158,10 @@ h1{font:700 clamp(30px,6vw,44px)/1.05 Sora,sans-serif;letter-spacing:-.02em;marg
     <div class="brand"><div>Scratchaholic</div><div class="xp"><b id="lvl">Lv 1</b><span class="xpbar"><i id="xpfill"></i></span><span id="count"></span></div></div>
     <button class="ib" id="snd" aria-label="Sound on"></button>
     <button class="ib lbl" id="lib" aria-label="Your pictures"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Pictures</span></button>
-    <button class="ib" id="prefs" aria-label="Preferences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+    <button class="ib" id="prefs" aria-label="Preferences" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </div>
   <div class="stage">
+    <div class="allseen" id="allseen" hidden><h2>You have seen them all</h2><p>Every picture has been revealed this session. New ones appear as they are added.</p><button class="next" id="again">I want to see them again</button></div>
     <div class="card" id="card">
       <div class="halo"></div><div class="ctop"><span class="tier" id="tier">Reveal?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M6 8h12M4 13h16M7 18h10"/></svg></div>
       <div class="win"><img id="pic" alt=""><div id="starbox"></div><div class="shine"></div><canvas id="scratch" aria-label="Scratch area"></canvas></div>
@@ -177,7 +197,9 @@ let library=[]; // {url,audience,category,name}
 let source='samples';
 let xp=store.get('xp',0), lvl=store.get('lvl',1), combo=0, lastReveal=0, firstTouch=0, star=null, forceGold=false;
 let daily=store.get('daily',{day:'',thumbs:[],claimed:false}), forceHolo=store.get('forceHolo',false), justLanded=-1;
-let seen=new Set(), tier=null, sinceRare=store.get('since',0), stats=store.get('stats',{gold:0,holo:0}), streak=store.get('streak',{day:'',n:0}), current=null, revealed=false, total=store.get('count',0), muted=store.get('muted',false);
+const USE_CATEGORIES=false; // turn on later to bring back the women/men/everyone and category screens
+const sess={get(){try{return new Set(JSON.parse(sessionStorage.getItem('sr_seen')||'[]'))}catch(e){return new Set()}},save(s){try{sessionStorage.setItem('sr_seen',JSON.stringify([...s]))}catch(e){}}};
+let seen=sess.get(), tier=null, sinceRare=store.get('since',0), stats=store.get('stats',{gold:0,holo:0}), streak=store.get('streak',{day:'',n:0}), current=null, revealed=false, total=store.get('count',0), muted=store.get('muted',false);
 
 /* ---------- picture library: user folder (IndexedDB), manifest.json, or samples ---------- */
 function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('scratch-reveal',1);r.onupgradeneeded=()=>r.result.createObjectStore('pics',{autoIncrement:true});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
@@ -243,14 +265,16 @@ function painting(cat,seed){
 
 /* ---------- choose the next picture for this person ---------- */
 function nextPicture(){
-  const cats=profile.cats;
-  if(source==='samples'){const cat=cats[(Math.random()*cats.length)|0]||'nature';const nm=NAMES[cat]||['Untitled'];return{url:painting(cat,(Math.random()*1e9)|0),category:cat,title:nm[(Math.random()*nm.length)|0],sample:1}}
-  const forMe=p=>p.audience==='everyone'||p.audience===profile.gender||profile.gender==='everyone';
+  const cats=USE_CATEGORIES?profile.cats:[];
+  if(source==='samples'){const cs=cats.length?cats:DEFAULT_CATS;const cat=cs[(Math.random()*cs.length)|0];const nm=NAMES[cat]||['Untitled'];return{url:painting(cat,(Math.random()*1e9)|0),category:cat,title:nm[(Math.random()*nm.length)|0],sample:1}}
+  const forMe=p=>!USE_CATEGORIES||p.audience==='everyone'||p.audience===profile.gender||profile.gender==='everyone';
   let pool=library.filter(p=>forMe(p)&&(!cats.length||cats.includes(p.category)));
   if(!pool.length)pool=library.filter(forMe);
   if(!pool.length)pool=library;
-  let fresh=pool.filter(p=>!seen.has(p.url));if(!fresh.length){pool.forEach(p=>seen.delete(p.url));fresh=pool}
-  const p=fresh[(Math.random()*fresh.length)|0];seen.add(p.url);
+  // the same file can sit in several folders: treat same file name as the same photo
+  const key=p=>p.name.toLowerCase(),uniq=new Map();pool.forEach(p=>{if(!uniq.has(key(p)))uniq.set(key(p),p)});pool=[...uniq.values()];
+  const fresh=pool.filter(p=>!seen.has(key(p)));if(!fresh.length)return null;
+  const p=fresh[(Math.random()*fresh.length)|0];seen.add(key(p));sess.save(seen);
   return{url:p.url,category:p.category,title:p.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ')};
 }
 
@@ -373,10 +397,11 @@ function renderUnder(){
   $('next').onclick=deal;
 }
 function newCard(){
+  const pick=nextPicture();$('allseen').hidden=!!pick;$('card').hidden=!pick;$('under').hidden=!pick;if(!pick){revealed=true;return}
   revealed=false;tier=rollTier();const card=$('card');
   cv.classList.add('reset');cv.classList.remove('gone');paintFoil();lastW=W;void cv.offsetWidth;cv.classList.remove('reset');
   card.classList.remove('won','gold','holo');if(tier.k!=='silver')card.classList.add(tier.k);card.style.setProperty('--p',0);$('tier').textContent=tier.name;firstTouch=0;placeStar();
-  current=nextPicture();$('pic').src=current.url;renderUnder()}
+  current=pick;$('pic').src=current.url;renderUnder()}
 function deal(){
   const card=$('card');const out=card.animate([{transform:'none',opacity:1},{transform:'translateX(-60px) rotate(-4deg)',opacity:0}],{duration:260,easing:'ease-in'});
   out.onfinish=()=>{newCard();card.animate([{transform:'translateX(60px) rotate(4deg)',opacity:0},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'})};
@@ -396,7 +421,7 @@ function showOnboard(){
   $('start').onclick=()=>{profile=draft;store.set('profile',profile);seen.clear();showPlay()};
 }
 function showPlay(){$('onboard').hidden=true;$('play').hidden=false;srcLine();newCard()}
-function srcLine(){$('srcline').textContent=source==='samples'?'Showing sample paintings. Add your own pictures with the Pictures button.':`${library.length} of your pictures loaded`}
+function srcLine(){$('srcline').textContent=source==='samples'?'Showing sample paintings. Add your own pictures with the Pictures button.':`${new Set(library.map(p=>p.name.toLowerCase())).size} pictures in the deck`}
 
 /* ---------- picture folder sheet ---------- */
 function libStat(){$('libstat').textContent=source==='samples'?'No folder loaded yet. Sample paintings are showing.':`${library.length} pictures in ${categories().length} categories: ${categories().join(', ')}.`}
@@ -409,17 +434,19 @@ $('folder').onchange=async e=>{
   const items=files.map(f=>({blob:f,name:f.name,...classify(f.webkitRelativePath||f.name)}));
   await idbReplace(items);await loadLibrary();
   if(!library.length){library=items.map(i=>({url:URL.createObjectURL(i.blob),blobUrl:1,audience:i.audience,category:i.category,name:i.name}));source='folder'}
-  libStat();$('sheet').hidden=true;seen.clear();showOnboard();
+  libStat();$('sheet').hidden=true;seen.clear();sess.save(seen);USE_CATEGORIES?showOnboard():showPlay();
 };
-$('clearlib').onclick=async()=>{await idbReplace([]);await loadLibrary();$('sheet').hidden=true;showOnboard()};
+$('clearlib').onclick=async()=>{await idbReplace([]);await loadLibrary();$('sheet').hidden=true;USE_CATEGORIES?showOnboard():showPlay()};
 $('prefs').onclick=showOnboard;
+$('again').onclick=()=>{seen.clear();sess.save(seen);newCard()};
+$('go').onclick=()=>{audio();if(ac&&ac.state==='suspended')ac.resume();buzz(12);$('welcome').hidden=true;if(!profile)profile={gender:'everyone',cats:[]};showPlay()};
 function sndIcon(){$('snd').innerHTML=muted?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l4 6M21 9l-4 6"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h4l5-4v14l-5-4H4zM17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/></svg>';$('snd').setAttribute('aria-label',muted?'Sound off':'Sound on')}
 $('snd').onclick=()=>{muted=!muted;store.set('muted',muted);if(muted)quiet();sndIcon()};
 
 let lastW=0;renderXP();
 addEventListener('resize',()=>{sizeFx();const w=cv.getBoundingClientRect().width;if(!$('play').hidden&&!revealed&&!down&&Math.abs(w-lastW)>40){lastW=w;paintFoil()}});
 sizeFx();sndIcon();
-loadLibrary().then(()=>{if(profile&&profile.cats&&profile.cats.length)showPlay();else showOnboard()});
+loadLibrary().then(()=>{if(USE_CATEGORIES&&!(profile&&profile.cats&&profile.cats.length))showOnboard();else $('welcome').hidden=false});
 }
 </script>
 
