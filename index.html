@@ -518,17 +518,27 @@ function sharpen(url){if(sharpCache.has(url))return Promise.resolve(sharpCache.g
     const l=.299*r+.587*g+.114*b;r=l+(r-l)*sat;g=l+(g-l)*sat;b=l+(b-l)*sat;
     q[p]=(r-128)*ct+128;q[p+1]=(g-128)*ct+128;q[p+2]=(b-128)*ct+128;q[p+3]=d[p+3]}
   x.putImageData(o,0,0);const out=c.toDataURL('image/jpeg',.93);if(sharpCache.size>20)sharpCache.delete(sharpCache.keys().next().value);sharpCache.set(url,out);res(out)}catch(e){rej(e)}};im.onerror=rej;im.src=url})}
-function setPic(url){const t=++picToken;$('pic').src=url;const b=$('sharp');b.setAttribute('aria-pressed',sharpOn);if(!sharpOn)return;b.classList.add('busy');
-  sharpen(url).then(s=>{if(t===picToken)$('pic').src=s}).catch(()=>{}).finally(()=>{if(t===picToken)b.classList.remove('busy')})}
+let picReady=Promise.resolve();
+function setPic(url){const t=++picToken,pic=$('pic'),b=$('sharp');b.setAttribute('aria-pressed',sharpOn);
+  const load=u=>{pic.src=u;return pic.decode?pic.decode().catch(()=>{}):Promise.resolve()};
+  if(!sharpOn){picReady=load(url);return}
+  if(sharpCache.has(url)){picReady=load(sharpCache.get(url));return}
+  b.classList.add('busy');
+  picReady=sharpen(url).then(s=>{if(t===picToken)return load(s)}).catch(()=>{if(t===picToken)return load(url)}).finally(()=>{if(t===picToken)b.classList.remove('busy')})}
 
 function backUI(){$('back1').hidden=hpos<=0;$('back2').hidden=!hist.length}
 function showAt(i){hpos=i;current=hist[i];setPic(current.url);$('allseen').hidden=true;$('card').hidden=false;revealed=true;revealAt=0;cv.classList.add('gone');backUI()}
-function goBack(){if($('card').hidden){if(hist.length)showAt(hist.length-1);return}if(hpos<=0)return;const card=$('card');const out=card.animate([{transform:'none',opacity:1},{transform:'translateX(60px) rotate(4deg)',opacity:0}],{duration:220,easing:'ease-in'});
-  out.onfinish=()=>{showAt(hpos-1);card.animate([{transform:'translateX(-60px) rotate(-4deg)',opacity:0},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'})}}
-function deal(){
-  const card=$('card');const out=card.animate([{transform:'none',opacity:1},{transform:'translateX(-60px) rotate(-4deg)',opacity:0}],{duration:260,easing:'ease-in'});
-  out.onfinish=()=>{if(hpos<hist.length-1)showAt(hpos+1);else newCard();card.animate([{transform:'translateX(60px) rotate(4deg)',opacity:0},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'})};
-}
+function glide(dir,go){const card=$('card'),pic=$('pic');
+  if(card.hidden||!pic.src){go();return}
+  const ghost=pic.cloneNode();ghost.removeAttribute('id');ghost.style.pointerEvents='none';pic.after(ghost);
+  pic.style.opacity=0;go();
+  const done=()=>{if(card.hidden){ghost.remove();pic.style.opacity='';return}
+    const e='cubic-bezier(.22,.7,.2,1)',d=matchMedia('(prefers-reduced-motion:reduce)').matches?0:1;
+    ghost.animate([{opacity:1,transform:'none',filter:'blur(0)'},{opacity:0,transform:`translateX(${-6*dir*d}%) scale(.96)`,filter:'blur(6px)'}],{duration:480,easing:e,fill:'forwards'}).onfinish=()=>ghost.remove();
+    pic.style.opacity='';pic.animate([{opacity:0,transform:`translateX(${6*dir*d}%) scale(1.04)`,filter:'blur(6px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:520,easing:e})};
+  Promise.race([picReady,new Promise(r=>setTimeout(r,700))]).then(done)}
+function goBack(){if($('card').hidden){if(hist.length)showAt(hist.length-1);return}if(hpos<=0)return;glide(-1,()=>showAt(hpos-1))}
+function deal(){glide(1,()=>{if(hpos<hist.length-1)showAt(hpos+1);else newCard()})}
 
 /* ---------- onboarding ---------- */
 function showOnboard(){
