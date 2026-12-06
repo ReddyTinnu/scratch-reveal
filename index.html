@@ -126,7 +126,8 @@ h1{font:700 clamp(30px,6vw,44px)/1.05 Sora,sans-serif;letter-spacing:-.02em;marg
 .ctop{display:flex;justify-content:space-between;align-items:center;padding:0 4px 10px;color:#ffffff59;font:500 14px Inter,sans-serif}
 .ctop svg{width:20px;height:20px;color:#ffffffb3}
 .win{position:relative;height:calc(100svh - 120px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border-radius:12px;overflow:hidden;background:#0a0a0c;box-shadow:inset 0 0 0 1px #00000099}
-.win img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;cursor:pointer}
+.win img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;cursor:pointer;will-change:opacity,transform;backface-visibility:hidden}
+.win img.ghost{pointer-events:none}
 .card .ctop,.under,.src{display:none!important}
 .stage{gap:0}
 .backbtn{position:absolute;left:12px;bottom:12px;z-index:4;width:52px;height:52px;border-radius:50%;border:1px solid #ffffff33;background:#0009;color:#fff;display:grid;place-items:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -503,7 +504,7 @@ function newCard(){
   const pick=nextPicture();$('allseen').hidden=!!pick;$('card').hidden=!pick;$('under').hidden=!pick;if(!pick){revealed=true;return}
   revealed=false;tier=rollTier();const card=$('card');
   mode='tap';
-  cv.classList.add('reset');cv.classList.remove('gone');paintFoil();lastW=W;void cv.offsetWidth;cv.classList.remove('reset');
+  if(mode!=='tap'){cv.classList.add('reset');cv.classList.remove('gone');paintFoil();lastW=W;void cv.offsetWidth;cv.classList.remove('reset')}else cv.classList.add('gone');
   if(mode==='peel')peelSetup();
   card.classList.remove('won','gold','holo');if(tier.k!=='silver')card.classList.add(tier.k);card.style.setProperty('--p',0);$('tier').textContent=tier.name;firstTouch=0;placeStar();showHint();
   current=pick;setPic(current.url);renderUnder();
@@ -528,14 +529,16 @@ function setPic(url){const t=++picToken,pic=$('pic'),b=$('sharp');b.setAttribute
 
 function backUI(){$('back1').hidden=hpos<=0;$('back2').hidden=!hist.length}
 function showAt(i){hpos=i;current=hist[i];setPic(current.url);$('allseen').hidden=true;$('card').hidden=false;revealed=true;revealAt=0;cv.classList.add('gone');backUI()}
+let gliding=false;
 function glide(dir,go){const card=$('card'),pic=$('pic');
-  if(card.hidden||!pic.src){go();return}
-  const ghost=pic.cloneNode();ghost.removeAttribute('id');ghost.style.pointerEvents='none';pic.after(ghost);
+  if(gliding)return;if(card.hidden||!pic.src){go();return}
+  gliding=true;const ghost=pic.cloneNode();ghost.removeAttribute('id');ghost.className='ghost';pic.after(ghost);
   pic.style.opacity=0;go();
-  const done=()=>{if(card.hidden){ghost.remove();pic.style.opacity='';return}
-    const e='cubic-bezier(.22,.7,.2,1)',d=matchMedia('(prefers-reduced-motion:reduce)').matches?0:1;
-    ghost.animate([{opacity:1,transform:'none',filter:'blur(0)'},{opacity:0,transform:`translateX(${-6*dir*d}%) scale(.96)`,filter:'blur(6px)'}],{duration:480,easing:e,fill:'forwards'}).onfinish=()=>ghost.remove();
-    pic.style.opacity='';pic.animate([{opacity:0,transform:`translateX(${6*dir*d}%) scale(1.04)`,filter:'blur(6px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:520,easing:e})};
+  const done=()=>{if(card.hidden){ghost.remove();pic.style.opacity='';gliding=false;return}
+    const e='cubic-bezier(.25,.1,.25,1)',m=matchMedia('(prefers-reduced-motion:reduce)').matches?0:1,D=560;
+    ghost.animate([{opacity:1,transform:'translate3d(0,0,0) scale(1)'},{opacity:0,transform:`translate3d(${-3*dir*m}%,0,0) scale(${1-.02*m})`}],{duration:D,easing:e,fill:'forwards'}).onfinish=()=>ghost.remove();
+    pic.style.opacity='';const a=pic.animate([{opacity:0,transform:`translate3d(${3*dir*m}%,0,0) scale(${1+.02*m})`},{opacity:1,transform:'translate3d(0,0,0) scale(1)'}],{duration:D,easing:e});
+    a.onfinish=a.oncancel=()=>{gliding=false}};
   Promise.race([picReady,new Promise(r=>setTimeout(r,700))]).then(done)}
 function goBack(){if($('card').hidden){if(hist.length)showAt(hist.length-1);return}if(hpos<=0)return;glide(-1,()=>showAt(hpos-1))}
 function deal(){glide(1,()=>{if(hpos<hist.length-1)showAt(hpos+1);else newCard()})}
@@ -572,7 +575,7 @@ $('folder').onchange=async e=>{
 $('clearlib').onclick=async()=>{await idbReplace([]);await loadLibrary();$('sheet').hidden=true;USE_CATEGORIES?showOnboard():showPlay()};
 $('prefs').onclick=showOnboard;
 let dealing=false;
-$('play').addEventListener('click',e=>{if(e.target.closest('button,.bar,.sheet')||$('card').hidden)return;if(!revealed){revealTap();return}if(!dealing&&performance.now()-revealAt>600){dealing=true;deal();setTimeout(()=>dealing=false,700)}});
+$('play').addEventListener('click',e=>{if(e.target.closest('button,.bar,.sheet')||$('card').hidden)return;if(!revealed){revealTap();return}if(performance.now()-revealAt>600)deal()});
 $('sharp').onclick=()=>{sharpOn=!sharpOn;store.set('sharp',sharpOn);buzz(10);if(current)setPic(current.url)};
 $('back1').onclick=goBack;$('back2').onclick=goBack;
 addEventListener('keydown',e=>{if($('play').hidden)return;if(e.key==='ArrowLeft')goBack();if(e.key==='ArrowRight'&&!$('card').hidden)deal()});
