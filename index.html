@@ -112,7 +112,7 @@ h1{font:700 clamp(30px,6vw,44px)/1.05 Sora,sans-serif;letter-spacing:-.02em;marg
 .ib{height:40px;min-width:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--chip);font-size:14px;display:inline-flex;align-items:center;gap:6px}
 .ib svg{width:18px;height:18px}
 .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
-.card{position:relative;width:min(86vw,360px,calc((100svh - 290px)*0.74));padding:14px 14px 16px;border-radius:22px;background:linear-gradient(155deg,#2a2a2e 0%,#141416 38%,#0d0d0f 70%,#1c1c20 100%);box-shadow:inset 0 1px 0 #ffffff1f,inset 0 -1px 0 #00000080,0 30px 60px -30px #000,0 0 0 1px #000;transition:box-shadow .8s}
+.card{position:relative;width:min(92vw,460px,calc((100svh - 190px)*0.74));padding:14px 14px 16px;border-radius:22px;background:linear-gradient(155deg,#2a2a2e 0%,#141416 38%,#0d0d0f 70%,#1c1c20 100%);box-shadow:inset 0 1px 0 #ffffff1f,inset 0 -1px 0 #00000080,0 30px 60px -30px #000,0 0 0 1px #000;transition:box-shadow .8s}
 
 .card{--p:0;--glow:#cfd3da}
 .card.gold{--glow:#e8c27a}.card.holo{--glow:#b89cff}
@@ -140,7 +140,7 @@ h1{font:700 clamp(30px,6vw,44px)/1.05 Sora,sans-serif;letter-spacing:-.02em;marg
 @keyframes sweep{to{transform:translateX(120%)}}
 #scratch{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;transition:opacity .7s ease,transform .7s ease}
 #scratch.gone{opacity:0;transform:scale(1.04);pointer-events:none;transition-duration:.35s}
-.under{min-height:110px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.under{min-height:56px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 .hint{color:var(--dim);font-size:15px;display:flex;align-items:center;gap:10px}
 .meter{width:120px;height:4px;border-radius:4px;background:#222226;overflow:hidden}
 .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9a9ca2,#f0f0f2);transition:width .15s}
@@ -426,7 +426,10 @@ function thwip(){if(!ac||muted)return;const t=ac.currentTime,o=ac.createBufferSo
 function peelUp(){if(!down)return;down=false;cv.style.cursor='grab';
   if(peelFrac()>=.45){const dx=peel.P[0]-peel.C[0],dy=peel.P[1]-peel.C[1],L=Math.hypot(dx,dy)||1;thwip();buzz([10,30,20]);animP([peel.C[0]+dx/L*Math.hypot(W,H)*2.2,peel.C[1]+dy/L*Math.hypot(W,H)*2.2],260,()=>{if(!revealed)reveal()})}
   else{animP([W-W*.13,H-W*.13],320);$('card').style.setProperty('--p',0);const m=document.querySelector('.meter i');if(m)m.style.width='0%'}}
-function revealTap(){if(revealed)return;buzz(12);reveal()}
+let revealAt=0;
+function revealTap(){if(revealed)return;revealAt=performance.now();buzz(12);reveal()}
+let dealtAt=0;
+const hov=e=>{if(e.pointerType==='mouse'&&!revealed&&mode==='tap'&&performance.now()-dealtAt>900)revealTap()};cv.addEventListener('pointerenter',hov);cv.addEventListener('pointermove',hov);
 $('stage')&&0;
 function showHint(){if(mode==='tap')return;hideHint();const k='hint_'+mode;if(store.get(k,false))return;store.set(k,true);const h=document.createElement('div');h.className='hintf '+mode;h.id='hintf';$('card').querySelector('.win').appendChild(h)}
 function hideHint(){const h=$('hintf');if(h)h.remove()}
@@ -454,7 +457,7 @@ function reveal(){
   chime();if(tier.k!=='silver')setTimeout(chime,260);buzz(tier.k==='silver'?[18,50,28]:[25,40,25,40,60]);total++;store.set('count',total);
   const b=$('card').getBoundingClientRect();for(let i=0;i<(tier.k==='silver'?90:200);i++){const a=Math.random()*7,sp=2+Math.random()*(tier.k==='silver'?6:9);flake(b.left+b.width/2,b.top+b.height/2,Math.cos(a)*sp,Math.sin(a)*sp-4,tier.k==='holo'?TIERS.holo.flake:true)}
   const now=performance.now(),secs=(now-firstTouch)/1000;combo=lastReveal&&now-lastReveal<20000?combo+1:1;lastReveal=now;
-  const base={silver:10,gold:30,holo:80}[tier.k],fast=secs<2.5,mult=Math.min(combo,3);let gain=(base+(fast?20:0))*mult;
+  const base={silver:10,gold:30,holo:80}[tier.k],fast=mode!=='tap'&&secs<2.5,mult=Math.min(combo,3);let gain=(base+(fast?20:0))*mult;
   const cr=$('card').getBoundingClientRect();
   if(fast)setTimeout(()=>floatText('Lightning reveal! +20',cr.left+cr.width/2,cr.top+cr.height*.3,true),150);
   if(mult>1)setTimeout(()=>floatText(`Combo x${mult}`,cr.left+cr.width/2,cr.top+cr.height*.42,true),fast?520:150);
@@ -482,10 +485,10 @@ function renderUnder(){
   const u=$('under');$('count').textContent=[total?`${total} revealed`:'',streak.n>1?`${streak.n}-day streak`:''].filter(Boolean).join(' · ');
   if(!revealed){u.innerHTML='<div class="hint"><b style="font-weight:500">'+'Tap to reveal'+'</b></div><div class="pity"></div>';if(tier.k==='silver')u.querySelector('.pity').textContent=`Gold or better guaranteed within ${6-sinceRare} cards`;return}
   const msg=forceGold?'<div class="goal"><b>Level up reward:</b> your next card is gold</div>':'';
-  u.innerHTML=(tier.k!=='silver'?`<div class="badge ${tier.k}">${tier.k==='gold'?'Gold':'Holo'} find · ${stats[tier.k]} collected</div>`:'')+msg+`<button class="next" id="next">Next card</button>`;
-  $('next').onclick=deal;
+  u.innerHTML=(tier.k!=='silver'?`<div class="badge ${tier.k}">${tier.k==='gold'?'Gold':'Holo'} find · ${stats[tier.k]} collected</div>`:'')+msg+`<div class="goal" style="opacity:.6">Tap for the next picture</div>`;
 }
 function newCard(){
+  dealtAt=performance.now();
   const pick=nextPicture();$('allseen').hidden=!!pick;$('card').hidden=!pick;$('under').hidden=!pick;if(!pick){revealed=true;return}
   revealed=false;tier=rollTier();const card=$('card');
   mode='tap';
@@ -529,7 +532,8 @@ $('folder').onchange=async e=>{
 };
 $('clearlib').onclick=async()=>{await idbReplace([]);await loadLibrary();$('sheet').hidden=true;USE_CATEGORIES?showOnboard():showPlay()};
 $('prefs').onclick=showOnboard;
-$('play').addEventListener('click',e=>{if(!revealed&&!e.target.closest('button,.bar,.sheet')&&!$('card').hidden)revealTap()});
+let dealing=false;
+$('play').addEventListener('click',e=>{if(e.target.closest('button,.bar,.sheet')||$('card').hidden)return;if(!revealed){revealTap();return}if(!dealing&&performance.now()-revealAt>600){dealing=true;deal();setTimeout(()=>dealing=false,700)}});
 $('again').onclick=()=>{seen.clear();sess.save(seen);newCard()};
 let demoOn=false;
 function homeStats(){return;const w=$('wstat');if(!total){w.hidden=true;return}w.hidden=false;w.innerHTML='';const parts=[['Lv '+lvl,true],[total+' revealed'],[streak.n>1?streak.n+'-day streak':'']].filter(p=>p[0]);parts.forEach((p,i)=>{if(i){const d=document.createElement('span');d.textContent='·';d.style.opacity='.4';w.appendChild(d)}const e=document.createElement(p[1]?'b':'span');e.textContent=p[0];w.appendChild(e)})}
