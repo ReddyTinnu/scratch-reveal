@@ -7,6 +7,7 @@ server. (When you use the in-app "Pictures" button, you don't need it.)
 import json, os
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pictures")
 exts = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif")
+os.makedirs(root, exist_ok=True)
 images = []
 for dirpath, _, files in os.walk(root):
     for f in sorted(files):

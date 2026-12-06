@@ -62,6 +62,12 @@ h1{font:700 clamp(30px,6vw,44px)/1.05 Sora,sans-serif;letter-spacing:-.02em;marg
 .cta::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffffaa 50%,transparent 65%);transform:translateX(-120%);animation:sweep 3s 1.2s ease-in-out infinite}
 .cta:active{transform:scale(.97)}
 .ctawrap{position:relative;width:min(100%,340px)}
+.lockf{width:min(100%,340px);display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.lockf input{width:100%;padding:16px 20px;border-radius:999px;border:1px solid #ffffff22;background:#ffffff0d;color:#fff;font:500 17px Sora,sans-serif;outline:none;transition:border-color .2s,background .2s}
+.lockf input:focus{border-color:#e8c27a99;background:#ffffff14}
+.lockf .cta{width:100%;margin-top:6px}.lockf .cta:disabled{opacity:.7}
+.lockerr{min-height:20px;margin:4px 0 0;color:#ff9b8a;font-size:14px}
+.shake{animation:shake .4s}@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 .ctawrap::before{content:'';position:absolute;inset:-6px;border-radius:999px;border:1px solid #e8c27a55;animation:ring 2.4s ease-out infinite}
 @keyframes ring{0%{transform:scale(.96);opacity:.9}100%{transform:scale(1.12);opacity:0}}
 .feats{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:20px 0 6px;font:500 13px Inter,sans-serif;color:#8b8a87}
@@ -181,6 +187,17 @@ h1{font:700 clamp(30px,6vw,44px)/1.05 Sora,sans-serif;letter-spacing:-.02em;marg
 
 <canvas id="fx"></canvas>
 
+<section class="screen wel-screen" id="login" hidden>
+  <div class="wel">
+    <h1 class="word">Beautiholic</h1>
+    <form class="lockf" id="lockf" autocomplete="on">
+      <input id="lu" name="username" autocomplete="username" placeholder="Username" autocapitalize="none" spellcheck="false" required>
+      <input id="lp" name="password" type="password" autocomplete="current-password" placeholder="Password" required>
+      <button class="cta" id="unlock" type="submit">Unlock</button>
+      <p class="lockerr" id="lockerr" role="alert"></p>
+    </form>
+  </div>
+</section>
 <section class="screen wel-screen" id="welcome" hidden>
   <div class="wel">
     
@@ -245,6 +262,7 @@ h1{font:700 clamp(30px,6vw,44px)/1.05 Sora,sans-serif;letter-spacing:-.02em;marg
   <input type="file" id="folder" webkitdirectory directory multiple accept="image/*" hidden>
   <button class="go" id="pick">Choose picture folder</button>
   <button class="back" id="clearlib">Use sample pictures instead</button>
+  <button class="back" id="lockapp" hidden>Lock app</button>
   <button class="back" id="closesheet" style="float:right">Close</button>
 </div></div>
 
@@ -274,10 +292,21 @@ function classify(path){
   if(i<0)return{audience:'everyone',category:parts[parts.length-1]||'any'};
   return{audience:AUD[parts[i]],category:parts[i+1]||'any'};
 }
+const VAULT={meta:null,key:null,list:null,cache:new Map()};
+const b64u=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const vdec=(k,u)=>crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},k,u.slice(12));
+async function vaultMeta(){try{const r=await fetch('vault/vault.json',{cache:'no-store'});if(r.ok)VAULT.meta=await r.json()}catch(e){}return VAULT.meta}
+async function vaultDerive(u,pw){const m=VAULT.meta,base=await crypto.subtle.importKey('raw',new TextEncoder().encode(u.trim().toLowerCase()+':'+pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64u(m.salt),iterations:m.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt'])}
+async function vaultOpen(k){await vdec(k,b64u(VAULT.meta.check));VAULT.list=JSON.parse(new TextDecoder().decode(await vdec(k,b64u(VAULT.meta.list))));VAULT.key=k}
+function vaultUrl(f,t){if(VAULT.cache.has(f))return VAULT.cache.get(f);const p=fetch('vault/'+f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>vdec(VAULT.key,new Uint8Array(b))).then(d=>URL.createObjectURL(new Blob([d],{type:t||'image/jpeg'})));
+  VAULT.cache.set(f,p);p.catch(()=>VAULT.cache.delete(f));return p}
+const resolvePic=url=>url.startsWith('vault:')?vaultUrl(url.slice(6),(VAULT.list.find(i=>i.f===url.slice(6))||{}).t):Promise.resolve(url);
 async function loadLibrary(){
   library.forEach(p=>p.blobUrl&&URL.revokeObjectURL(p.url));
   const saved=await idbAll();
   if(saved.length){library=saved.map(s=>({url:URL.createObjectURL(s.blob),blobUrl:1,audience:s.audience,category:s.category,name:s.name}));source='folder';return}
+  if(VAULT.list&&VAULT.list.length){library=VAULT.list.map(i=>({url:'vault:'+i.f,...classify(i.p),name:i.p.split('/').pop()}));source='vault';return}
   try{const r=await fetch('pictures/manifest.json',{cache:'no-store'});if(r.ok){const m=await r.json();const imgs=(m.images||[]).map(i=>({url:i.src,...classify(i.src),name:i.src.split('/').pop()}));if(imgs.length){library=imgs;source='manifest';return}}}catch(e){}
   library=[];source='samples';
 }
@@ -520,12 +549,15 @@ function sharpen(url){if(sharpCache.has(url))return Promise.resolve(sharpCache.g
     q[p]=(r-128)*ct+128;q[p+1]=(g-128)*ct+128;q[p+2]=(b-128)*ct+128;q[p+3]=d[p+3]}
   x.putImageData(o,0,0);const out=c.toDataURL('image/jpeg',.93);if(sharpCache.size>20)sharpCache.delete(sharpCache.keys().next().value);sharpCache.set(url,out);res(out)}catch(e){rej(e)}};im.onerror=rej;im.src=url})}
 let picReady=Promise.resolve();
-function setPic(url){const t=++picToken,pic=$('pic'),b=$('sharp');b.setAttribute('aria-pressed',sharpOn);
-  const load=u=>{pic.src=u;return pic.decode?pic.decode().catch(()=>{}):Promise.resolve()};
-  if(!sharpOn){picReady=load(url);return}
-  if(sharpCache.has(url)){picReady=load(sharpCache.get(url));return}
+function setPic(src){const t=++picToken,pic=$('pic'),b=$('sharp');b.setAttribute('aria-pressed',sharpOn);
+  if(src.startsWith('vault:')){picReady=resolvePic(src).then(u=>{if(t===picToken)return setPicReal(u,src,t)}).catch(()=>{});return}
+  setPicReal(src,src,t)}
+function setPicReal(url,orig,t){const pic=$('pic'),b=$('sharp');
+  const load=u=>{if(t!==picToken)return;pic.src=u;return pic.decode?pic.decode().catch(()=>{}):Promise.resolve()};
+  if(!sharpOn)return picReady=load(url);
+  if(sharpCache.has(url))return picReady=load(sharpCache.get(url));
   b.classList.add('busy');
-  picReady=sharpen(url).then(s=>{if(t===picToken)return load(s)}).catch(()=>{if(t===picToken)return load(url)}).finally(()=>{if(t===picToken)b.classList.remove('busy')})}
+  return picReady=sharpen(url).then(s=>{if(t===picToken)return load(s)}).catch(()=>{if(t===picToken)return load(url)}).finally(()=>{if(t===picToken)b.classList.remove('busy')})}
 
 function backUI(){$('back1').hidden=hpos<=0;$('back2').hidden=!hist.length}
 function showAt(i){hpos=i;current=hist[i];setPic(current.url);$('allseen').hidden=true;$('card').hidden=false;revealed=true;revealAt=0;cv.classList.add('gone');backUI()}
@@ -604,7 +636,19 @@ $('snd').onclick=()=>{muted=!muted;store.set('muted',muted);if(muted)quiet();snd
 let lastW=0;renderXP();
 addEventListener('resize',()=>{sizeFx();const w=cv.getBoundingClientRect().width;if(!$('play').hidden&&!revealed&&!down&&Math.abs(w-lastW)>40){lastW=w;paintFoil();if(mode==='peel')peelSetup()}});
 sizeFx();sndIcon();
-loadLibrary().then(()=>{if(USE_CATEGORIES&&!(profile&&profile.cats&&profile.cats.length))showOnboard();else showHome()});
+const enter=()=>loadLibrary().then(()=>{$('lockapp').hidden=!VAULT.key;if(USE_CATEGORIES&&!(profile&&profile.cats&&profile.cats.length))showOnboard();else showHome()});
+function showLogin(){$('welcome').hidden=true;$('play').hidden=true;$('login').hidden=false;setTimeout(()=>$('lu').focus(),50)}
+$('lockf').onsubmit=async e=>{e.preventDefault();const btn=$('unlock'),err=$('lockerr');btn.disabled=true;btn.textContent='Unlocking…';err.textContent='';
+  try{const k=await vaultDerive($('lu').value,$('lp').value);await vaultOpen(k);
+    try{localStorage.setItem('bh_vk',btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw',k)))))}catch(x){}
+    buzz(12);$('login').hidden=true;$('lp').value='';enter()}
+  catch(x){err.textContent='Wrong username or password';const f=$('lockf');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');buzz([30,40,30])}
+  finally{btn.disabled=false;btn.textContent='Unlock'}};
+$('lockapp').onclick=()=>{try{localStorage.removeItem('bh_vk')}catch(x){}location.reload()};
+(async()=>{if(await vaultMeta()){if(!window.crypto||!crypto.subtle){showLogin();$('lockerr').textContent='Open the app over https to unlock';return}
+  let ok=false;try{const raw=localStorage.getItem('bh_vk');if(raw){await vaultOpen(await crypto.subtle.importKey('raw',b64u(raw),'AES-GCM',true,['decrypt']));ok=true}}catch(x){}
+  if(!ok){showLogin();return}}
+  enter()})();
 }
 </script>
 
