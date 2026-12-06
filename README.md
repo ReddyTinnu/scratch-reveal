@@ -1,4 +1,4 @@
-# Scratchaholic: Just One More
+# Beautiholic
 
 Scratch the silver foil to reveal a picture picked for you. Installable on phones ("Add to Home Screen").
 

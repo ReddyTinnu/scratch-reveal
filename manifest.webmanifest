@@ -1,7 +1,7 @@
 {
-  "name": "Scratchaholic: Just One More",
-  "short_name": "Scratchaholic",
-  "description": "Oddly satisfying scratch cards that reveal beautiful pictures. Just one more.",
+  "name": "Beautiholic",
+  "short_name": "Beautiholic",
+  "description": "Tap to reveal a beautiful picture.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
