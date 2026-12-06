@@ -129,6 +129,11 @@ h1{font:700 clamp(30px,6vw,44px)/1.05 Sora,sans-serif;letter-spacing:-.02em;marg
 .win img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;cursor:pointer}
 .card .ctop,.under,.src{display:none!important}
 .stage{gap:0}
+.backbtn{position:absolute;left:12px;bottom:12px;z-index:4;width:52px;height:52px;border-radius:50%;border:1px solid #ffffff33;background:#0009;color:#fff;display:grid;place-items:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.backbtn svg{width:24px;height:24px}
+.backbtn:active{transform:scale(.92)}
+.backpill{display:inline-flex;align-items:center;gap:6px;padding:12px 22px;border-radius:999px;border:1px solid #ffffff33;background:#ffffff0d;font:600 16px Inter,sans-serif;margin-top:6px}
+.backpill svg{width:18px;height:18px}
 #starbox{position:absolute;inset:0;pointer-events:none}
 .hintf{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:radial-gradient(circle,#fff 0 20%,#ffffffaa 34%,#ffffff33 55%,transparent 70%);pointer-events:none;z-index:3}
 .hintf.scratch{animation:hswipe 1.8s ease-in-out infinite}
@@ -214,10 +219,10 @@ h1{font:700 clamp(30px,6vw,44px)/1.05 Sora,sans-serif;letter-spacing:-.02em;marg
     <button class="ib" id="prefs" aria-label="Preferences" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   </div>
   <div class="stage">
-    <div class="allseen" id="allseen" hidden><h2>You have seen them all</h2><p>Every picture has been revealed this session.</p><button class="repeat" id="again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 21v-5h-5"/></svg>Repeat</button></div>
+    <div class="allseen" id="allseen" hidden><h2>You have seen them all</h2><p>Every picture has been revealed this session.</p><button class="backpill" id="back2" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back</button><button class="repeat" id="again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 21v-5h-5"/></svg>Repeat</button></div>
     <div class="card" id="card">
       <div class="halo"></div><div class="ctop"><span class="tier" id="tier">Reveal?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M6 8h12M4 13h16M7 18h10"/></svg></div>
-      <div class="win"><img id="pic" alt=""><div id="starbox"></div><div class="shine"></div><canvas id="scratch" aria-label="Scratch area"></canvas></div>
+      <div class="win"><img id="pic" alt=""><div id="starbox"></div><div class="shine"></div><canvas id="scratch" aria-label="Scratch area"></canvas><button class="backbtn" id="back1" aria-label="Previous photo" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></div>
     </div>
     <div class="under" id="under"></div>
   </div>
@@ -498,10 +503,15 @@ function newCard(){
   if(mode==='peel')peelSetup();
   card.classList.remove('won','gold','holo');if(tier.k!=='silver')card.classList.add(tier.k);card.style.setProperty('--p',0);$('tier').textContent=tier.name;firstTouch=0;placeStar();showHint();
   current=pick;$('pic').src=current.url;renderUnder();
-  if(mode==='tap'){revealed=true;revealAt=0;cv.classList.add('gone');total++;store.set('count',total);$('count').textContent=total+' viewed'}}
+  if(mode==='tap'){revealed=true;revealAt=0;cv.classList.add('gone');total++;store.set('count',total);$('count').textContent=total+' viewed';hist.push(pick);hpos=hist.length-1;backUI()}}
+let hist=[],hpos=-1;
+function backUI(){$('back1').hidden=hpos<=0;$('back2').hidden=!hist.length}
+function showAt(i){hpos=i;current=hist[i];$('pic').src=current.url;$('allseen').hidden=true;$('card').hidden=false;revealed=true;revealAt=0;cv.classList.add('gone');backUI()}
+function goBack(){if($('card').hidden){if(hist.length)showAt(hist.length-1);return}if(hpos<=0)return;const card=$('card');const out=card.animate([{transform:'none',opacity:1},{transform:'translateX(60px) rotate(4deg)',opacity:0}],{duration:220,easing:'ease-in'});
+  out.onfinish=()=>{showAt(hpos-1);card.animate([{transform:'translateX(-60px) rotate(-4deg)',opacity:0},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'})}}
 function deal(){
   const card=$('card');const out=card.animate([{transform:'none',opacity:1},{transform:'translateX(-60px) rotate(-4deg)',opacity:0}],{duration:260,easing:'ease-in'});
-  out.onfinish=()=>{newCard();card.animate([{transform:'translateX(60px) rotate(4deg)',opacity:0},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'})};
+  out.onfinish=()=>{if(hpos<hist.length-1)showAt(hpos+1);else newCard();card.animate([{transform:'translateX(60px) rotate(4deg)',opacity:0},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'})};
 }
 
 /* ---------- onboarding ---------- */
@@ -537,6 +547,8 @@ $('clearlib').onclick=async()=>{await idbReplace([]);await loadLibrary();$('shee
 $('prefs').onclick=showOnboard;
 let dealing=false;
 $('play').addEventListener('click',e=>{if(e.target.closest('button,.bar,.sheet')||$('card').hidden)return;if(!revealed){revealTap();return}if(!dealing&&performance.now()-revealAt>600){dealing=true;deal();setTimeout(()=>dealing=false,700)}});
+$('back1').onclick=goBack;$('back2').onclick=goBack;
+addEventListener('keydown',e=>{if($('play').hidden)return;if(e.key==='ArrowLeft')goBack();if(e.key==='ArrowRight'&&!$('card').hidden)deal()});
 $('again').onclick=()=>{seen.clear();sess.save(seen);newCard()};
 let demoOn=false;
 function homeStats(){return;const w=$('wstat');if(!total){w.hidden=true;return}w.hidden=false;w.innerHTML='';const parts=[['Lv '+lvl,true],[total+' revealed'],[streak.n>1?streak.n+'-day streak':'']].filter(p=>p[0]);parts.forEach((p,i)=>{if(i){const d=document.createElement('span');d.textContent='·';d.style.opacity='.4';w.appendChild(d)}const e=document.createElement(p[1]?'b':'span');e.textContent=p[0];w.appendChild(e)})}
